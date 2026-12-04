@@ -15,6 +15,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%95%3C/text%3E%3C/svg%3E">
 <title>Baby Shower de Emma Evangeline</title>
+<script>
+/* ===================== Links vigentes =====================
+   Solo abren los links con el código actual (&i=...). Cualquier link anterior
+   (sin código o con otro) muestra el aviso «Esta invitación ya no está disponible».
+   Para invalidar estos links en el futuro, cambia AF_INV y genera links nuevos. */
+window.AF_INV = "erh2qd";
+if (new URLSearchParams(location.search).get("i") !== window.AF_INV) document.documentElement.classList.add("vencida");
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Fredoka:wght@500;600&family=Poiret+One&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap">
@@ -52,6 +60,20 @@ p{margin:0}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--rosa-hondo);outline-offset:3px;border-radius:6px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Link anterior: invitación no disponible ---------- */
+#vencida{display:none}
+html.vencida body>*:not(#vencida){display:none!important}
+html.vencida body{overflow:auto}
+html.vencida #vencida{display:grid;place-items:center;min-height:100vh;min-height:100dvh;text-align:center;
+  padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
+  background:radial-gradient(closest-side,rgba(248,195,213,.7),transparent) -140px -100px/440px 380px no-repeat,
+    radial-gradient(closest-side,rgba(249,204,218,.6),transparent) calc(100% + 160px) calc(100% + 60px)/440px 400px no-repeat,var(--fondo)}
+.v-tarjeta{width:min(420px,100%);background:var(--papel);border:1.5px solid #F6CFDC;border-radius:28px;padding:30px 24px 32px;display:grid;gap:10px;justify-items:center;box-shadow:0 18px 36px -24px rgba(192,79,122,.6)}
+.v-tarjeta img{width:110px;height:auto}
+.v-deco{font-family:var(--f-deco);letter-spacing:.3em;color:var(--oro);font-size:13px;padding-left:.3em}
+.v-tarjeta h1{font-family:var(--f-guion);color:var(--rosa-hondo);font-size:clamp(44px,12vw,54px);line-height:1}
+.v-tarjeta p.v-txt{max-width:30ch;color:var(--tinta)}
 
 /* ---------- Escena 1: portada salvia ---------- */
 .escena{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;
@@ -250,6 +272,14 @@ button{font:inherit;color:inherit}
 
 </head>
 <body>
+<section id="vencida" aria-labelledby="v-titulo">
+  <div class="v-tarjeta">
+    <img src="/mesa/arte/huevo.webp" width="200" height="288" alt="">
+    <p class="v-deco">BABY SHOWER</p>
+    <h1 id="v-titulo">Esta invitación ya no está disponible</h1>
+    <p class="v-txt">El enlace que abriste ya no es válido. Si tienes dudas, comunícate con los anfitriones.</p>
+  </div>
+</section>
 <!-- Escena 1 -->
 <section class="escena portada" id="portada" aria-label="Portada">
   <div class="dentro">
@@ -307,7 +337,6 @@ button{font:inherit;color:inherit}
         </div>
         <p class="f-lugar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Salón de fiestas<br>«Casa del Ángel»<br>Escuadrón 201 #44, local B<br>col. Cristo Rey</p>
       </div>
-      <p class="confirma-antes">Confirma tu asistencia antes del 1 de diciembre.</p>
     </section>
 
     <section class="col bloque" aria-labelledby="t-faltan">
@@ -351,7 +380,7 @@ button{font:inherit;color:inherit}
 
     <section class="col bloque" id="confirmar" aria-labelledby="t-rsvp">
       <h2 id="t-rsvp">¿Me acompañas?</h2>
-      <p class="sub" id="rsvp-sub">Confirma antes del 1 de diciembre para apartarte tu lugar.</p>
+      <p class="sub" id="rsvp-sub">Confirma tu asistencia para apartarte tu lugar.</p>
       <form class="form" id="rsvp" novalidate>
         <div class="campo">
           <label for="r-nombre">Tu nombre</label>
@@ -403,7 +432,6 @@ button{font:inherit;color:inherit}
 /* ===================== Datos del evento ===================== */
 const EVENTO = {
   inicio: new Date("2026-12-20T13:00:00-06:00"),
-  limite: new Date("2026-12-01T23:59:59-06:00"),
   whatsapp: "525540242604",
   mesa: "https://apartalafecha.github.io/emma-evangeline/mesa/",
   mapa: "https://www.google.com/maps/search/?api=1&query=Sal%C3%B3n%20de%20Fiestas%20Casa%20%C3%81ngel%2C%20Escuadr%C3%B3n%20201%2044-Loc%20B%2C%20Col.%20Cristo%20Rey%2C%20Ciudad%20de%20M%C3%A9xico&query_place_id=ChIJYahfAc4B0oURfNdooTSeI-s",
@@ -411,12 +439,12 @@ const EVENTO = {
     + "&text=" + encodeURIComponent("Baby Shower de Emma Evangeline")
     + "&dates=20261220T190000Z/20261221T000000Z"
     + "&location=" + encodeURIComponent("Salón de fiestas Casa del Ángel, Escuadrón 201 #44 local B, col. Cristo Rey, Álvaro Obregón, CDMX")
-    + "&details=" + encodeURIComponent("¡Te esperamos! Gustavo y Brenda\nInvitación: https://apartalafecha.github.io/emma-evangeline/"),
+    + "&details=" + encodeURIComponent("¡Te esperamos! Gustavo y Brenda\nInvitación: " + location.href),
   outlook: "https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent"
     + "&subject=" + encodeURIComponent("Baby Shower de Emma Evangeline")
     + "&startdt=2026-12-20T19:00:00Z&enddt=2026-12-21T00:00:00Z"
     + "&location=" + encodeURIComponent("Salón de fiestas Casa del Ángel, Escuadrón 201 #44 local B, col. Cristo Rey, Álvaro Obregón, CDMX")
-    + "&body=" + encodeURIComponent("¡Te esperamos! Gustavo y Brenda. Invitación: https://apartalafecha.github.io/emma-evangeline/")
+    + "&body=" + encodeURIComponent("¡Te esperamos! Gustavo y Brenda. Invitación: " + location.href)
 };
 
 /* ===================== Ilustraciones (SVG originales) ===================== */
@@ -655,7 +683,6 @@ function guardarConfirmacion() {
   } catch (x) { /* si falla, la confirmación igual llega por WhatsApp */ }
 }
 document.getElementById("rsvp").addEventListener("submit", e => e.preventDefault());
-if (new Date() > EVENTO.limite) document.getElementById("rsvp-sub").textContent = "La fecha para confirmar ya pasó, pero aún puedes avisarnos por WhatsApp.";
 pintarContador();
 </script>
 
