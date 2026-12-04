@@ -17,7 +17,8 @@ window.AF_TEMAS = {
   "emma-evangeline": {
     clase: "tema-rosa", color: "#FFF6F8", qr: "#C04F7A",
     fuentes: "family=Bree+Serif&family=Fredoka:wght@600&family=Poiret+One&family=Quicksand:wght@500;600;700&family=Sacramento",
-    pre: "BABY SHOWER", nombre: "EMMA EVANGELINE"
+    pre: "BABY SHOWER", nombre: "EMMA EVANGELINE",
+    inv: "i=erh2qd" /* código vigente de la invitación (AF_INV en /emma-evangeline/) */
   }
 };
 (function () {
@@ -617,7 +618,7 @@ function infoMesas(resp) {
   lista.forEach(f => { if (f.mesa && m.has(f.mesa)) { const it = m.get(f.mesa); it.fams.push(f); it.ocup += ocupa(f, resp); } });
   return m;
 }
-const linkInv = f => SITIO + "/" + (D.evento.id || EVENTO) + "/?para=" + encodeURIComponent(f.familia).replace(/%20/g, "+") + "&pases=" + f.pases;
+const linkInv = f => SITIO + "/" + (D.evento.id || EVENTO) + "/?para=" + encodeURIComponent(f.familia).replace(/%20/g, "+") + "&pases=" + f.pases + (window.AF_TEMA && AF_TEMA.inv ? "&" + AF_TEMA.inv : "");
 const linkPase = f => SITIO + "/pase/?evento=" + (D.evento.id || EVENTO) + "&c=" + f.codigo;
 
 /* ---------- Pintar ---------- */
