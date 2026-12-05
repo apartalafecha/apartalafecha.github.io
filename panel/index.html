@@ -167,26 +167,78 @@ details.varios summary{cursor:pointer;color:var(--clay);font-weight:500}
 details.varios textarea{width:100%;min-height:110px;margin-top:8px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:15px}
 .nota-chica{color:var(--soft);font-size:13.5px;max-width:70ch;margin-bottom:12px}
 
-/* Mesas */
-.mesas-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
-@media (max-width:900px){.mesas-grid{grid-template-columns:1fr}}
-.mapa{position:relative;background:var(--mapa);border:1px solid var(--line);border-radius:14px;aspect-ratio:16/10;max-width:100%;overflow:hidden;touch-action:none;user-select:none}
-.mapa .pista{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--soft);border:1px dashed var(--line);border-radius:8px;padding:3px 10px;background:var(--card)}
-.mesa{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;text-align:center;cursor:grab;border:2px solid var(--sage);background:var(--card);color:var(--ink);line-height:1.1;padding:2px;width:clamp(54px,11%,86px);aspect-ratio:1/1}
-.mesa.redonda{border-radius:50%} .mesa.cuadrada{border-radius:12px}
-.mesa b{font-size:12px;font-weight:600;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mesa small{font-size:11px;color:var(--soft);display:block}
-.mesa.lleno{border-color:var(--wait);background:var(--wait-soft)} .mesa.sobre{border-color:var(--no);background:var(--no-soft)}
-.mesa[aria-pressed="true"]{box-shadow:0 0 0 4px color-mix(in srgb,var(--clay) 45%,transparent)}
-.mesa.arrastrando{cursor:grabbing;z-index:2}
+/* Mesas: herramientas arriba · «Por sentar» (izquierda) · plano del salón (centro) · detalle de la mesa (derecha).
+   Medidas del plano en cqw (ancho del plano), así las mesas y sus sillas escalan juntas en cualquier pantalla. */
+#v-mesas.wrap{max-width:1440px}
+.salon-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.salon-barra .sep{flex:1 1 20px}
+.salon-barra .lug{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--soft)}
+.salon-barra input[type=number]{width:62px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 8px}
+.btn svg{width:18px;height:18px;flex:none}
+.mesas-grid{display:grid;grid-template-columns:232px minmax(0,1fr) 280px;gap:14px;align-items:start}
+@media (max-width:1150px){.mesas-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mapa-caja{grid-column:1/-1;order:-1}}
+@media (max-width:700px){.mesas-grid{grid-template-columns:1fr}.mapa-caja{overflow-x:auto;padding-bottom:4px}.mapa{min-width:680px;touch-action:pan-x pan-y}.mapa-ley{min-width:0;max-width:calc(100vw - 32px);position:sticky;left:0}}
+.por-sentar{min-height:260px}
+.por-sentar.soltar{outline:3px dashed var(--ok);outline-offset:2px}
+.ps-buscar{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px;width:100%}
+.ps-lista{display:grid;gap:6px;max-height:560px;overflow:auto;padding:2px;margin:0;list-style:none}
+.chip-fam{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:6px 8px;cursor:grab;font-size:14px;touch-action:pan-y}
+.chip-fam:hover{border-color:var(--sage)}
+.chip-fam[aria-pressed="true"]{border-color:var(--clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--clay) 30%,transparent)}
+.ini{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:600;color:#fff;flex:none;letter-spacing:.02em}
+.chip-fam .nom{flex:1;min-width:0;display:grid;line-height:1.2}
+.chip-fam .nom b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-fam .nom small{font-size:11.5px;color:var(--soft)}
+.chip-fam .nom small.conf{color:var(--ok)}
+.chip-fam .n{font-variant-numeric:tabular-nums;color:var(--soft);font-size:13px}
+.mapa-caja{display:grid;gap:8px;min-width:0}
+.mapa{position:relative;container-type:inline-size;background-color:var(--mapa);background-image:radial-gradient(color-mix(in srgb,var(--soft) 25%,transparent) 1px,transparent 1.2px);background-size:4cqw 4cqw;border:1px solid var(--line);border-radius:14px;aspect-ratio:16/10;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.mapa .pista-hint{position:absolute;left:50%;top:6%;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--soft);border:1px dashed var(--line);border-radius:8px;padding:3px 10px;background:var(--card)}
+.mesa-g{position:absolute;transform:translate(-50%,-50%);cursor:grab;touch-action:none;border-radius:50%}
+.mesa-g:focus-visible{outline:2px solid var(--clay);outline-offset:4px}
+.mtab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;align-content:center;text-align:center;border:2px solid var(--sage);background:var(--card);color:var(--ink);line-height:1.05;padding:2px;overflow:hidden}
+.redonda .mtab{border-radius:50%} .cuadrada .mtab{border-radius:12%} .rectangular .mtab,.honor .mtab{border-radius:.8cqw}
+.honor .mtab{border-color:var(--clay);background:var(--clay-soft)}
+.mtab > span{display:block;width:100%}
+.mtab b{font-size:clamp(9px,1.2cqw,13px);font-weight:600;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.mtab small{font-size:clamp(8px,1.05cqw,11.5px);color:var(--soft);display:block;font-variant-numeric:tabular-nums}
+.mesa-g.lleno .mtab{border-color:var(--wait);background:var(--wait-soft)}
+.mesa-g.sobre .mtab{border-color:var(--no);background:var(--no-soft)}
+.mesa-g.sel .mtab{box-shadow:0 0 0 .5cqw color-mix(in srgb,var(--clay) 45%,transparent)}
+.mesa-g.destino .mtab{box-shadow:0 0 0 .6cqw color-mix(in srgb,var(--ok) 60%,transparent)}
+.mesa-g.arrastrando,.pista-el.arrastrando{cursor:grabbing;z-index:3}
+.asiento{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid color-mix(in srgb,var(--sage) 55%,transparent);background:var(--card);display:grid;place-items:center;font-size:clamp(6px,.85cqw,10px);font-weight:600;color:#fff;line-height:1;overflow:hidden}
+.asiento.ocupado{border-color:rgba(255,255,255,.75);cursor:grab}
+.asiento.extra{background:var(--no)!important;border-style:dashed}
+.pista-el{position:absolute;border:2px dashed color-mix(in srgb,var(--soft) 70%,transparent);border-radius:1cqw;background:color-mix(in srgb,var(--card) 65%,transparent);display:grid;place-items:center;text-align:center;font-size:clamp(9px,1.2cqw,13px);letter-spacing:.2em;text-transform:uppercase;color:var(--soft);cursor:grab;touch-action:none}
+.pista-el.sel{border-color:var(--clay);border-style:solid}
+.pista-el .tirador{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:5px 0 1cqw 0;background:var(--clay);cursor:nwse-resize;touch-action:none}
+.fantasma{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-135%);display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--paper);border-radius:999px;padding:5px 12px 5px 6px;font-size:13px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);white-space:nowrap}
+.mapa-ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--soft);align-items:center}
+.mapa-ley i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--sage);background:var(--card)}
+.mapa-ley i.o{background:var(--sage);border-color:var(--sage)} .mapa-ley i.x{background:var(--no);border-color:var(--no)}
 .mesa-panel{display:grid;gap:12px}
 .mesa-edit{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px}
 .mesa-edit input,.mesa-edit select{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px;min-width:0}
 .sentados{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .sentados li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.sentados li > span{display:flex;align-items:center;gap:8px;min-width:0}
 .sin-mesa{display:grid;gap:6px;max-height:320px;overflow:auto}
 .sin-mesa button{display:flex;justify-content:space-between;gap:8px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:7px 10px;cursor:pointer;font-size:14px}
 .sin-mesa button:hover{border-color:var(--sage)}
+.imprimir-mesas{display:none}
+@media print{
+  body *{visibility:hidden}
+  #v-mesas,#v-mesas *{visibility:visible}
+  #v-mesas{position:absolute;inset:0;max-width:none;padding:0}
+  .salon-barra,.por-sentar,.mesa-panel,.mapa-ley,.guardar,.pista-el .tirador{display:none!important}
+  .mesas-grid{display:block}
+  .mapa{border:1px solid #999;background-image:none;break-after:page}
+  .imprimir-mesas{display:block;columns:3;column-gap:24px;margin-top:16px;font-size:11pt}
+  .imprimir-mesas section{break-inside:avoid;margin-bottom:14px}
+  .imprimir-mesas h3{font-size:12pt;font-weight:600;border-bottom:1px solid #999;margin-bottom:4px}
+  .imprimir-mesas ul{margin:0;padding-left:16px}
+}
 
 /* Mensajes */
 .mensajes{columns:3 260px;column-gap:12px}
@@ -302,7 +354,7 @@ details.varios textarea{width:100%;min-height:110px;margin-top:8px;border:1px so
 .tema-rosa .fotos-top h2{font-family:var(--f-guion)!important;font-weight:400!important;font-size:40px!important;line-height:1;color:var(--hondo)}
 .tema-rosa .qr-fotos{border:1.5px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 10px 24px -16px rgba(78,52,66,.6)}
 .tema-rosa .galeria a{border:1.5px solid var(--line);border-radius:16px}
-.tema-rosa .mesa{border-color:var(--rosa);border-width:2px}
+.tema-rosa .mesa-g .mtab{border-color:var(--rosa)}.tema-rosa .chip-fam,.tema-rosa .ps-buscar{border:1.5px solid #EFC9D7;background:#fff;border-radius:14px}
 .tema-rosa .mapa{border:1.5px solid var(--line);border-radius:18px}
 .tema-rosa .reg-top{background:linear-gradient(135deg,#C04F7A,#D9668F);color:#fff;border-radius:22px;box-shadow:0 14px 28px -18px rgba(192,79,122,.9)}
 .tema-rosa .reg-top b{font-family:var(--f-nombre)}
@@ -420,12 +472,15 @@ details.varios textarea{width:100%;min-height:110px;margin-top:8px;border:1px so
 
   <!-- Mesas -->
   <main class="wrap vista" id="v-mesas" role="tabpanel" hidden>
-    <div class="barra">
-      <p class="nota-chica" style="margin:0">Arrastra las mesas para acomodar el salón. Toca una mesa para sentar invitados en ella.</p>
-      <div class="acc">
-        <button type="button" class="btn" id="mesa-nueva">+ Mesa</button>
-        <button type="button" class="btn" id="mesas-varias" aria-expanded="false" aria-controls="varias-form">Crear varias</button>
-      </div>
+    <div class="salon-barra" role="toolbar" aria-label="Agregar al salón">
+      <button type="button" class="btn" id="add-redonda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="3.5" r="1.4"/><circle cx="20.5" cy="12" r="1.4"/><circle cx="12" cy="20.5" r="1.4"/><circle cx="3.5" cy="12" r="1.4"/></svg>Mesa redonda</button>
+      <button type="button" class="btn" id="add-rect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="9" width="18" height="6" rx="1"/><circle cx="7" cy="5" r="1.3"/><circle cx="12" cy="5" r="1.3"/><circle cx="17" cy="5" r="1.3"/><circle cx="7" cy="19" r="1.3"/><circle cx="12" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>Mesa rectangular</button>
+      <button type="button" class="btn" id="add-honor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="11" width="19" height="5" rx="1"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/><circle cx="17" cy="7" r="1.3"/><path d="M12 2.5l.9 1.8 2 .3-1.4 1.4"/></svg>Mesa de honor</button>
+      <button type="button" class="btn" id="add-pista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2"/><path d="M10 15.5V9l5-1v6"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="13.5" cy="14" r="1.5"/></svg>Pista de baile</button>
+      <label class="lug" for="lug-def">Lugares <input id="lug-def" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+      <span class="sep"></span>
+      <button type="button" class="btn" id="mesas-varias" aria-expanded="false" aria-controls="varias-form">Crear varias</button>
+      <button type="button" class="btn" id="imprimir-plano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Imprimir plano</button>
     </div>
     <form class="agregar" id="varias-form" hidden style="grid-template-columns:auto 90px auto 90px auto;align-items:center">
       <label for="v-n">Crear</label><input id="v-n" type="number" min="1" max="40" value="10" inputmode="numeric">
@@ -433,12 +488,23 @@ details.varios textarea{width:100%;min-height:110px;margin-top:8px;border:1px so
       <button type="submit" class="btn prim">Crear mesas</button>
     </form>
     <div class="mesas-grid">
-      <div class="mapa" id="mapa" aria-label="Mapa del salón"><span class="pista">Pista · Mesa principal</span></div>
+      <aside class="tarjeta por-sentar" id="por-sentar" aria-labelledby="ps-titulo">
+        <h2 id="ps-titulo">Por sentar</h2>
+        <p class="nota-chica" id="ps-sub" style="margin:0"></p>
+        <label class="vh" for="ps-buscar">Buscar invitado</label>
+        <input class="ps-buscar" id="ps-buscar" type="search" placeholder="Buscar…" autocomplete="off">
+        <ul class="ps-lista" id="ps-lista"></ul>
+      </aside>
+      <div class="mapa-caja">
+        <div class="mapa" id="mapa" aria-label="Plano del salón"><span class="pista-hint" id="pista-hint">Agrega la pista y la mesa de honor</span></div>
+        <div class="mapa-ley"><span><i></i>Lugar libre</span><span><i class="o"></i>Ocupado (iniciales de la familia)</span><span><i class="x"></i>Sin lugar</span><span id="mapa-tip">Arrastra a las familias a una mesa, o tócalas y luego toca la mesa.</span></div>
+      </div>
       <aside class="tarjeta mesa-panel" id="mesa-panel">
         <h2 id="mp-titulo">Elige una mesa</h2>
-        <div id="mp-cuerpo"><p class="nota-chica" style="margin:0">Toca una mesa del mapa para ver quién está sentado y agregar invitados.</p></div>
+        <div id="mp-cuerpo"><p class="nota-chica" style="margin:0">Toca una mesa del plano para ver quién está sentado.</p></div>
       </aside>
     </div>
+    <div class="imprimir-mesas" id="imprimir-mesas" aria-hidden="true"></div>
   </main>
 
   <!-- Mensajes -->
@@ -561,7 +627,7 @@ function demo() {
       { fecha: h(4), nombre: "Abuelos Martínez", asiste: "Sí", personas: 2, mensaje: "Con todo nuestro amor para nuestra nieta", invitacion: "Abuelos Martínez" }
     ],
     lista: fam.map(([f, p, m, c], i) => ({ familia: f, pases: p, mesa: m, codigo: c, llegada: i === 1 ? h(.5) : "", llegaron: i === 1 ? 1 : 0, agregado: h(400) })),
-    mesas: [{ mesa: "Mesa 1", capacidad: 8, forma: "redonda", x: 28, y: 42 }, { mesa: "Mesa 2", capacidad: 8, forma: "redonda", x: 50, y: 62 }, { mesa: "Mesa 3", capacidad: 10, forma: "redonda", x: 72, y: 42 }, { mesa: "Mesa 4", capacidad: 10, forma: "cuadrada", x: 50, y: 82 }],
+    mesas: [{ mesa: "Pista de baile", capacidad: 0, forma: "pista", x: 50, y: 40, ancho: 24, alto: 26 }, { mesa: "Mesa de honor", capacidad: 6, forma: "honor", x: 50, y: 10 }, { mesa: "Mesa 1", capacidad: 8, forma: "redonda", x: 17, y: 36 }, { mesa: "Mesa 2", capacidad: 8, forma: "redonda", x: 83, y: 36 }, { mesa: "Mesa 3", capacidad: 10, forma: "redonda", x: 20, y: 76 }, { mesa: "Mesa 4", capacidad: 12, forma: "rectangular", x: 52, y: 80 }, { mesa: "Mesa 5", capacidad: 10, forma: "cuadrada", x: 83, y: 76 }],
     fotos: [{ fecha: h(1), autor: "Tía Carmen", mensaje: "", id: "" }, { fecha: h(.8), autor: "Mariana", mensaje: "", id: "" }, { fecha: h(.4), autor: "Abuelos", mensaje: "", id: "" }]
   };
 }
@@ -638,7 +704,7 @@ function pintar() {
   $("demo").hidden = !DEMO;
   $("guardar").hidden = !(sucio.lista || sucio.mesas);
   const resp = ultimas();
-  $("c-invitados").textContent = lista.length; $("c-mesas").textContent = mesas.length;
+  $("c-invitados").textContent = lista.length; $("c-mesas").textContent = mesas.filter(m => m.forma !== "pista").length;
   $("c-mensajes").textContent = resp.filter(r => r.mensaje).length; $("c-fotos").textContent = (D.fotos || []).length;
   pintarResumen(resp);
   if (tabActual === "invitados") pintarInvitados(resp);
@@ -680,7 +746,8 @@ function pintarResumen(resp) {
   $("dona").setAttribute("aria-label", "Ocupación " + pct + "%");
   $("mesas-txt").innerHTML = `${ocu} <small>de ${cap} lugares</small>`;
   const sinMesa = lista.filter(f => !f.mesa && ocupa(f, resp) > 0);
-  $("mesas-sub").textContent = mesas.length ? mesas.length + (mesas.length === 1 ? " mesa" : " mesas") + (sinMesa.length ? " · " + sinMesa.length + " invitaciones sin mesa" : " · todos tienen mesa") : "Aún no hay mesas";
+  const nMesas = mesas.filter(m => m.forma !== "pista").length;
+  $("mesas-sub").textContent = nMesas ? nMesas + (nMesas === 1 ? " mesa" : " mesas") + (sinMesa.length ? " · " + sinMesa.length + " invitaciones sin mesa" : " · todos tienen mesa") : "Aún no hay mesas";
   // Actividad
   const evs = [];
   resp.forEach(r => evs.push({ t: r.fecha, ico: r.asiste === "Sí" ? "si" : "no", s: r.asiste === "Sí" ? "✓" : "×", txt: `<b>${esc(r.nombre)}</b> ${r.asiste === "Sí" ? "confirmó " + r.personas + (r.personas === 1 ? " persona" : " personas") : "no podrá asistir"}` }));
@@ -692,11 +759,11 @@ function pintarResumen(resp) {
   // Recordatorios
   const recs = [];
   if (lista.length && pend.length) recs.push(`${pend.length} ${pend.length === 1 ? "invitación no ha" : "invitaciones no han"} respondido. Puedes reenviarles su link desde Invitados.`);
-  if (sinMesa.length && mesas.length) recs.push(`${sinMesa.length} ${sinMesa.length === 1 ? "invitación confirmada no tiene" : "invitaciones no tienen"} mesa asignada.`);
+  if (sinMesa.length && nMesas) recs.push(`${sinMesa.length} ${sinMesa.length === 1 ? "invitación confirmada no tiene" : "invitaciones no tienen"} mesa asignada.`);
   [...im.values()].filter(x => x.ocup > x.mesa.capacidad).forEach(x => recs.push(`${esc(x.mesa.mesa)} tiene ${x.ocup} personas para ${x.mesa.capacidad} lugares.`));
   if (D.evento.limite) { const dl = Math.ceil((new Date(D.evento.limite) - Date.now()) / 864e5); if (dl >= 0 && dl <= 10) recs.push(`La fecha límite para confirmar es en ${dl} ${dl === 1 ? "día" : "días"}.`); }
   if (!lista.length) recs.push("Agrega tu lista de invitados para ver quién falta por responder.");
-  if (!mesas.length) recs.push("Crea tus mesas para acomodar a los invitados confirmados.");
+  if (!nMesas) recs.push("Crea tus mesas para acomodar a los invitados confirmados.");
   if (D.evento.fotos && !(D.fotos || []).length) recs.push("Imprime el QR de fotos para ponerlo en las mesas el día del evento.");
   $("recordatorios").innerHTML = recs.length ? recs.slice(0, 5).map(r => `<li>${r}</li>`).join("") : `<li class="bien">Todo en orden. Nada pendiente por ahora.</li>`;
 }
@@ -724,7 +791,7 @@ function pintarTendencia(resp) {
 
 /* ---------- Invitados ---------- */
 function opcionesMesa(sel) {
-  return `<option value="">Sin mesa</option>` + mesas.map(m => `<option value="${esc(m.mesa)}" ${m.mesa === sel ? "selected" : ""}>${esc(m.mesa)}</option>`).join("");
+  return `<option value="">Sin mesa</option>` + mesas.filter(m => m.forma !== "pista").map(m => `<option value="${esc(m.mesa)}" ${m.mesa === sel ? "selected" : ""}>${esc(m.mesa)}</option>`).join("");
 }
 function pintarInvitados(resp) {
   resp = resp || ultimas();
@@ -804,65 +871,230 @@ function descargar(nombre, contenido, tipo) {
 }
 
 /* ---------- Mesas ---------- */
+const FORMAS = { redonda: "Redonda", cuadrada: "Cuadrada", rectangular: "Rectangular", honor: "Mesa de honor" };
+const esPista = m => m && m.forma === "pista";
+const COLORES = ["#5F7556", "#A9523A", "#3E6B8A", "#8A6A1F", "#7A4E7A", "#2F7F74", "#9A3F5A", "#55606E", "#6E5A33", "#3F6B47", "#8C4A2F", "#4B5F99"];
+function colorFam(f) { let h = 0; const s = f.codigo || f.familia; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COLORES[h % COLORES.length]; }
+function iniciales(nombre) {
+  const fuera = new Set(["familia", "fam", "fam.", "los", "las", "el", "la", "y", "e", "de", "del", "tia", "tio", "sr", "sra", "sres", "abuelos", "compadres"]);
+  const ps = String(nombre || "").split(/\s+/).filter(Boolean);
+  const ut = ps.filter(p => !fuera.has(norm(p).replace(/\.$/, "")));
+  const base = ut.length ? ut : ps;
+  return (base.slice(0, 2).map(p => p[0]).join("") || "?").toUpperCase();
+}
+let famSel = null;   // código de la familia elegida para sentarla con un toque
+
+/* Geometría en cqw (centésimas del ancho del plano). Devuelve el tamaño de la mesa y la posición de cada silla respecto al centro. */
+function geom(m) {
+  const n = Math.max(0, Number(m.capacidad) || 0), s = 2.4, paso = s * 1.25;
+  const g = { s, sillas: [] };
+  if (m.forma === "rectangular" || m.forma === "honor") {
+    const arriba = m.forma === "honor" ? n : Math.ceil(n / 2), abajo = n - arriba;
+    const L = Math.max(m.forma === "honor" ? 13 : 9, Math.max(arriba, abajo) * paso + s * 0.6), H = m.forma === "honor" ? 4.6 : 5.6;
+    g.w = L; g.h = H;
+    const fila = (k, y) => { for (let i = 0; i < k; i++) g.sillas.push([-L / 2 + (L - (k - 1) * paso) / 2 + i * paso, y]); };
+    fila(arriba, -H / 2 - s * 0.8); fila(abajo, H / 2 + s * 0.8);
+    g.cw = L + s; g.ch = H + (abajo ? 2 : 1) * (s * 1.6) + (abajo ? 0 : s * 0.8);
+    return g;
+  }
+  if (m.forma === "cuadrada") {
+    const porLado = Math.max(1, Math.ceil(n / 4)), L = Math.max(7.2, porLado * paso + s * 0.5), d = L / 2 + s * 0.8;
+    g.w = g.h = L;
+    const lados = [0, 0, 0, 0]; for (let i = 0; i < n; i++) lados[i % 4]++;
+    lados.forEach((k, lado) => { for (let i = 0; i < k; i++) { const t = -L / 2 + (L - (k - 1) * paso) / 2 + i * paso; g.sillas.push(lado === 0 ? [t, -d] : lado === 1 ? [d, t] : lado === 2 ? [-t, d] : [-d, -t]); } });
+    g.cw = g.ch = 2 * d + s;
+    return g;
+  }
+  const R = Math.max(5, n * s * 1.2 / (2 * Math.PI)), D = Math.max(6.4, 2 * R - s * 1.3);
+  g.w = g.h = D;
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; g.sillas.push([R * Math.cos(a), R * Math.sin(a)]); }
+  g.cw = g.ch = 2 * R + s;
+  return g;
+}
 function pintarMesas(resp) {
   resp = resp || ultimas();
   const im = infoMesas(resp), mapa = $("mapa");
-  mapa.querySelectorAll(".mesa").forEach(n => n.remove());
+  mapa.querySelectorAll(".mesa-g,.pista-el").forEach(n => n.remove());
+  $("pista-hint").hidden = mesas.some(esPista);
   mesas.forEach((m, i) => {
-    const it = im.get(m.mesa) || { ocup: 0 };
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "mesa " + (m.forma === "cuadrada" ? "cuadrada" : "redonda") + (it.ocup > m.capacidad ? " sobre" : it.ocup === Number(m.capacidad) ? " lleno" : "");
-    b.style.left = (m.x || 50) + "%"; b.style.top = (m.y || 50) + "%";
-    b.dataset.i = i; b.setAttribute("aria-pressed", String(mesaSel === i));
-    b.setAttribute("aria-label", `${m.mesa}: ${it.ocup} de ${m.capacidad} lugares`);
-    b.innerHTML = `<span><b>${esc(m.mesa)}</b><small class="num">${it.ocup}/${m.capacidad}</small></span>`;
-    mapa.appendChild(b);
+    if (esPista(m)) {
+      const p = document.createElement("div");
+      p.className = "pista-el" + (mesaSel === i ? " sel" : ""); p.dataset.i = i; p.tabIndex = 0; p.setAttribute("role", "button");
+      p.setAttribute("aria-label", m.mesa + ". Arrastra para moverla");
+      p.style.left = (m.x || 50) + "%"; p.style.top = (m.y || 20) + "%"; p.style.width = (m.ancho || 26) + "%"; p.style.height = (m.alto || 22) + "%";
+      p.style.transform = "translate(-50%,-50%)";
+      p.innerHTML = `<span>${esc(m.mesa)}</span>${mesaSel === i ? '<span class="tirador" data-tirador aria-hidden="true"></span>' : ""}`;
+      mapa.appendChild(p); return;
+    }
+    const it = im.get(m.mesa) || { fams: [], ocup: 0 }, g = geom(m), cap = Number(m.capacidad) || 0;
+    const el = document.createElement("div");
+    el.className = "mesa-g " + (FORMAS[m.forma] ? m.forma : "redonda") + (it.ocup > cap ? " sobre" : it.ocup === cap && cap ? " lleno" : "") + (mesaSel === i ? " sel" : "");
+    el.dataset.i = i; el.tabIndex = 0; el.setAttribute("role", "button");
+    el.setAttribute("aria-label", `${m.mesa}: ${it.ocup} de ${cap} lugares${famSel ? ". Toca para sentar aquí a la familia elegida" : ""}`);
+    el.style.left = (m.x || 50) + "%"; el.style.top = (m.y || 50) + "%"; el.style.width = g.cw + "cqw"; el.style.height = g.ch + "cqw";
+    const sillas = []; let k = 0;
+    it.fams.forEach(f => { const c = ocupa(f, resp), col = colorFam(f), ini = iniciales(f.familia); for (let j = 0; j < c; j++) sillas.push({ f, col, ini: j === 0 ? ini : "" }); });
+    let html = `<span class="mtab" style="width:${g.w}cqw;height:${g.h}cqw"><span><b>${esc(m.mesa)}</b><small>${it.ocup}/${cap}</small></span></span>`;
+    g.sillas.forEach(([x, y]) => {
+      const o = sillas[k++];
+      html += `<span class="asiento${o ? " ocupado" : ""}" style="left:calc(50% + ${x.toFixed(2)}cqw);top:calc(50% + ${y.toFixed(2)}cqw);width:${g.s}cqw;height:${g.s}cqw${o ? ";background:" + o.col : ""}"${o ? ` data-fam="${esc(o.f.codigo)}" title="${esc(o.f.familia)}"` : ""}>${o ? esc(o.ini) : ""}</span>`;
+    });
+    const extra = sillas.length - g.sillas.length;
+    if (extra > 0) html += `<span class="asiento extra" style="left:calc(50% + ${(g.cw / 2 - g.s / 2).toFixed(2)}cqw);top:calc(50% - ${(g.ch / 2 - g.s / 2).toFixed(2)}cqw);width:${g.s * 1.3}cqw;height:${g.s * 1.3}cqw" title="${extra} sin lugar">+${extra}</span>`;
+    el.innerHTML = html;
+    mapa.appendChild(el);
   });
+  pintarPorSentar(resp);
   pintarPanelMesa(resp, im);
+  pintarImpresion(resp, im);
 }
+function porSentar(resp) {
+  return lista.filter(f => !f.mesa && ocupa(f, resp) > 0).sort((a, b) => {
+    const ra = respDe(a.familia, resp), rb = respDe(b.familia, resp);
+    return (rb && rb.asiste === "Sí" ? 1 : 0) - (ra && ra.asiste === "Sí" ? 1 : 0) || a.familia.localeCompare(b.familia, "es");
+  });
+}
+function pintarPorSentar(resp) {
+  const todos = porSentar(resp), q = norm($("ps-buscar").value);
+  const ver = q ? todos.filter(f => norm(f.familia).includes(q)) : todos;
+  const per = todos.reduce((s, f) => s + ocupa(f, resp), 0);
+  $("ps-sub").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "invitación" : "invitaciones"} · ${per} ${per === 1 ? "persona" : "personas"}` : (lista.length ? "¡Todos tienen mesa!" : "Agrega invitados en la pestaña Invitados.");
+  if (famSel && !todos.some(f => f.codigo === famSel)) famSel = null;
+  $("ps-lista").innerHTML = ver.map(f => {
+    const r = respDe(f.familia, resp), conf = r && r.asiste === "Sí", c = ocupa(f, resp);
+    return `<li><button type="button" class="chip-fam" data-chip="${esc(f.codigo)}" aria-pressed="${famSel === f.codigo}" aria-label="${esc(f.familia)}, ${c} ${c === 1 ? "lugar" : "lugares"}, ${conf ? "confirmó" : "sin responder"}. Arrastra a una mesa o toca para elegir">
+      <span class="ini" style="background:${colorFam(f)}" aria-hidden="true">${esc(iniciales(f.familia))}</span>
+      <span class="nom"><b>${esc(f.familia)}</b><small class="${conf ? "conf" : ""}">${conf ? "Confirmó" : "Sin responder"}</small></span><span class="n">${c}</span></button></li>`;
+  }).join("") || (q ? `<li class="nota-chica" style="margin:0">Nadie con ese nombre.</li>` : "");
+  $("mapa-tip").textContent = famSel ? "Ahora toca la mesa donde quieres sentar a " + ((lista.find(f => f.codigo === famSel) || {}).familia || "la familia") + "." : "Arrastra a las familias a una mesa, o tócalas y luego toca la mesa.";
+}
+$("ps-buscar").addEventListener("input", () => pintarPorSentar(ultimas()));
 function pintarPanelMesa(resp, im) {
   const m = mesas[mesaSel];
-  if (!m) { $("mp-titulo").textContent = mesas.length ? "Elige una mesa" : "Aún no hay mesas"; $("mp-cuerpo").innerHTML = `<p class="nota-chica" style="margin:0">${mesas.length ? "Toca una mesa del mapa para ver quién está sentado y agregar invitados." : "Toca «+ Mesa» o «Crear varias» para empezar a acomodar el salón."}</p>`; return; }
+  const reales = mesas.filter(x => !esPista(x));
+  if (!m) { $("mp-titulo").textContent = reales.length ? "Elige una mesa" : "Aún no hay mesas"; $("mp-cuerpo").innerHTML = `<p class="nota-chica" style="margin:0">${reales.length ? "Toca una mesa del plano para ver quién está sentado. Arrastra la mesa para moverla." : "Agrega mesas redondas, rectangulares o la mesa de honor con los botones de arriba."}</p>`; return; }
+  if (esPista(m)) {
+    $("mp-titulo").textContent = m.mesa;
+    $("mp-cuerpo").innerHTML = `<div class="mesa-edit" style="grid-template-columns:1fr"><label class="vh" for="me-nombre">Nombre</label><input id="me-nombre" value="${esc(m.mesa)}" maxlength="40" aria-label="Nombre"></div>
+      <p class="nota-chica" style="margin:0">Arrástrala para moverla y usa la esquina de color para cambiar su tamaño.</p>
+      <div class="acc"><button type="button" class="btn peq" id="me-borrar">Eliminar</button></div>`;
+    return;
+  }
   const it = im.get(m.mesa) || { fams: [], ocup: 0 };
-  const sin = lista.map((f, i) => [f, i]).filter(([f]) => !f.mesa && ocupa(f, resp) > 0);
   $("mp-titulo").textContent = m.mesa + " · " + it.ocup + " de " + m.capacidad;
   $("mp-cuerpo").innerHTML = `
     <div class="mesa-edit"><label class="vh" for="me-nombre">Nombre de la mesa</label><input id="me-nombre" value="${esc(m.mesa)}" maxlength="40" aria-label="Nombre de la mesa">
     <label class="vh" for="me-cap">Lugares</label><input id="me-cap" type="number" min="1" max="40" value="${m.capacidad}" aria-label="Lugares de la mesa"></div>
-    <div class="acc"><select class="sel" id="me-forma" aria-label="Forma de la mesa"><option value="redonda" ${m.forma !== "cuadrada" ? "selected" : ""}>Redonda</option><option value="cuadrada" ${m.forma === "cuadrada" ? "selected" : ""}>Cuadrada</option></select><button type="button" class="btn peq" id="me-borrar">Eliminar mesa</button></div>
-    <div><h2 style="margin-bottom:6px">Sentados aquí</h2><ul class="sentados">${it.fams.map(f => `<li><span>${esc(f.familia)} <span class="num" style="color:var(--soft)">· ${ocupa(f, resp)}</span></span><button type="button" class="btn peq" data-levantar="${esc(f.codigo)}">Quitar</button></li>`).join("") || `<li style="color:var(--soft)">Nadie todavía</li>`}</ul></div>
-    <div><h2 style="margin-bottom:6px">Sin mesa (${sin.length})</h2><div class="sin-mesa">${sin.map(([f, i]) => `<button type="button" data-sentar="${i}"><span>${esc(f.familia)}</span><span class="num" style="color:var(--soft)">${ocupa(f, resp)} · sentar</span></button>`).join("") || `<p class="nota-chica" style="margin:0">Todas las invitaciones confirmadas o pendientes ya tienen mesa.</p>`}</div></div>`;
+    <div class="acc"><select class="sel" id="me-forma" aria-label="Forma de la mesa">${Object.entries(FORMAS).map(([v, t]) => `<option value="${v}" ${(FORMAS[m.forma] ? m.forma : "redonda") === v ? "selected" : ""}>${t}</option>`).join("")}</select><button type="button" class="btn peq" id="me-borrar">Eliminar mesa</button></div>
+    <div><h2 style="margin-bottom:6px">Sentados aquí</h2><ul class="sentados">${it.fams.map(f => `<li><span><span class="ini" style="background:${colorFam(f)}" aria-hidden="true">${esc(iniciales(f.familia))}</span>${esc(f.familia)} <span class="num" style="color:var(--soft)">· ${ocupa(f, resp)}</span></span><button type="button" class="btn peq" data-levantar="${esc(f.codigo)}">Quitar</button></li>`).join("") || `<li style="color:var(--soft)">Nadie todavía. Arrastra aquí a una familia desde «Por sentar».</li>`}</ul></div>`;
 }
-$("mapa").addEventListener("pointerdown", e => {
-  const b = e.target.closest(".mesa"); if (!b) return;
-  const i = +b.dataset.i, r = $("mapa").getBoundingClientRect(); let movio = false;
-  const x0 = e.clientX, y0 = e.clientY; b.setPointerCapture(e.pointerId); b.classList.add("arrastrando");
+function pintarImpresion(resp, im) {
+  const ev = D.evento || {};
+  $("imprimir-mesas").innerHTML = `<h2 style="font-size:14pt;margin-bottom:10px">${esc(window.AF_TEMA ? AF_TEMA.nombre : ev.nombre || "Acomodo de mesas")} · Acomodo de mesas</h2>` +
+    mesas.filter(m => !esPista(m)).map(m => { const it = im.get(m.mesa) || { fams: [], ocup: 0 }; return `<section><h3>${esc(m.mesa)} · ${it.ocup}/${m.capacidad}</h3><ul>${it.fams.map(f => `<li>${esc(f.familia)} (${ocupa(f, resp)})</li>`).join("") || "<li>—</li>"}</ul></section>`; }).join("");
+}
+$("imprimir-plano").addEventListener("click", () => { pintarMesas(); window.print(); });
+
+/* Sentar o mover a una familia */
+function sentar(f, nombreMesa) {
+  if (!f || f.mesa === nombreMesa) return;
+  f.mesa = nombreMesa; sucio.lista = true; famSel = null;
+  if (nombreMesa) {
+    const resp = ultimas(), m = mesas.find(x => x.mesa === nombreMesa), it = infoMesas(resp).get(nombreMesa);
+    toast(f.familia + " → " + nombreMesa + (m && it && it.ocup > m.capacidad ? " (se pasa por " + (it.ocup - m.capacidad) + ")" : ""));
+  } else toast(f.familia + " quedó por sentar");
+  pintar();
+}
+/* Arrastre de una familia (desde «Por sentar» o desde una silla del plano). Si no se movió, cuenta como toque. */
+function arrastrarFamilia(e, f, alTocar) {
+  e.preventDefault();
+  const x0 = e.clientX, y0 = e.clientY, origen = e.target.closest("[data-chip],.asiento") || e.target; let movio = false, fant = null, destino = null;
+  try { origen.setPointerCapture(e.pointerId); } catch (x) {}
+  const marcar = el => { if (destino === el) return; if (destino) destino.classList.remove("destino", "soltar"); destino = el; if (el) el.classList.add(el.id === "por-sentar" ? "soltar" : "destino"); };
   const mover = ev => {
-    if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 4) movio = true;
-    if (!movio) return;
-    const x = Math.max(4, Math.min(96, (ev.clientX - r.left) / r.width * 100)), y = Math.max(6, Math.min(94, (ev.clientY - r.top) / r.height * 100));
-    b.style.left = x + "%"; b.style.top = y + "%"; mesas[i].x = Math.round(x * 10) / 10; mesas[i].y = Math.round(y * 10) / 10;
+    if (!movio && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+    if (!movio) { movio = true; fant = document.createElement("div"); fant.className = "fantasma"; fant.innerHTML = `<span class="ini" style="background:${colorFam(f)}">${esc(iniciales(f.familia))}</span>${esc(f.familia)}`; document.body.appendChild(fant); }
+    fant.style.left = ev.clientX + "px"; fant.style.top = ev.clientY + "px";
+    const bajo = document.elementFromPoint(ev.clientX, ev.clientY);
+    marcar(bajo && (bajo.closest(".mesa-g") || (f.mesa && bajo.closest("#por-sentar"))) || null);
+  };
+  const soltar = () => {
+    origen.removeEventListener("pointermove", mover); origen.removeEventListener("pointerup", soltar); origen.removeEventListener("pointercancel", soltar);
+    if (fant) fant.remove();
+    const d = destino; marcar(null);
+    if (!movio) return alTocar();
+    if (d && d.id === "por-sentar") sentar(f, "");
+    else if (d) sentar(f, mesas[+d.dataset.i].mesa);
+  };
+  origen.addEventListener("pointermove", mover); origen.addEventListener("pointerup", soltar); origen.addEventListener("pointercancel", soltar);
+}
+$("ps-lista").addEventListener("pointerdown", e => {
+  const c = e.target.closest("[data-chip]"); if (!c || e.button > 0) return;
+  const f = lista.find(x => x.codigo === c.dataset.chip); if (!f) return;
+  arrastrarFamilia(e, f, () => { famSel = famSel === f.codigo ? null : f.codigo; pintarMesas(); });
+});
+$("ps-lista").addEventListener("keydown", e => {
+  const c = e.target.closest("[data-chip]"); if (!c || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault(); famSel = famSel === c.dataset.chip ? null : c.dataset.chip; pintarMesas();
+  const b = $("ps-lista").querySelector(`[data-chip="${CSS.escape(c.dataset.chip)}"]`); if (b) b.focus();
+});
+/* Arrastre de mesas y pista; tirador para cambiar el tamaño de la pista */
+$("mapa").addEventListener("pointerdown", e => {
+  if (e.button > 0) return;
+  const silla = e.target.closest(".asiento[data-fam]");
+  if (silla) { const f = lista.find(x => x.codigo === silla.dataset.fam), i = +silla.closest(".mesa-g").dataset.i; if (f) arrastrarFamilia(e, f, () => { mesaSel = i; pintarMesas(); }); return; }
+  const b = e.target.closest(".mesa-g,.pista-el"); if (!b) return;
+  e.preventDefault();
+  const i = +b.dataset.i, m = mesas[i], r = $("mapa").getBoundingClientRect(), tir = e.target.closest("[data-tirador]");
+  let movio = false; const x0 = e.clientX, y0 = e.clientY, mx = m.x || 50, my = m.y || 50, w0 = m.ancho || 26, h0 = m.alto || 22;
+  try { b.setPointerCapture(e.pointerId); } catch (x) {}
+  b.classList.add("arrastrando");
+  const mover = ev => {
+    const dx = (ev.clientX - x0) / r.width * 100, dy = (ev.clientY - y0) / r.height * 100;
+    if (!movio && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 5) return;
+    movio = true;
+    if (tir) { m.ancho = Math.round(Math.max(8, Math.min(90, w0 + dx * 2)) * 10) / 10; m.alto = Math.round(Math.max(8, Math.min(90, h0 + dy * 2)) * 10) / 10; b.style.width = m.ancho + "%"; b.style.height = m.alto + "%"; return; }
+    const x = Math.max(3, Math.min(97, mx + dx)), y = Math.max(4, Math.min(96, my + dy));
+    m.x = Math.round(x * 10) / 10; m.y = Math.round(y * 10) / 10; b.style.left = m.x + "%"; b.style.top = m.y + "%";
   };
   const soltar = () => {
     b.removeEventListener("pointermove", mover); b.removeEventListener("pointerup", soltar); b.removeEventListener("pointercancel", soltar);
     b.classList.remove("arrastrando");
-    if (movio) { sucio.mesas = true; $("guardar").hidden = false; } else { mesaSel = mesaSel === i ? null : i; pintarMesas(); }
+    if (movio) { sucio.mesas = true; $("guardar").hidden = false; return; }
+    if (famSel && !esPista(m)) { sentar(lista.find(f => f.codigo === famSel), m.mesa); return; }
+    mesaSel = mesaSel === i ? null : i; pintarMesas();
   };
   b.addEventListener("pointermove", mover); b.addEventListener("pointerup", soltar); b.addEventListener("pointercancel", soltar);
 });
-$("mapa").addEventListener("keydown", e => { const b = e.target.closest(".mesa"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mesaSel = +b.dataset.i; pintarMesas(); } });
-function nuevaMesa(n, cap) {
-  const usados = new Set(mesas.map(m => m.mesa)); let k = mesas.length + 1; while (usados.has("Mesa " + k)) k++;
-  const idx = mesas.length, col = idx % 5, fila = Math.floor(idx / 5) % 4;
-  mesas.push({ mesa: n || "Mesa " + k, capacidad: cap || 10, forma: "redonda", x: 14 + col * 18, y: 26 + fila * 20 });
+$("mapa").addEventListener("keydown", e => {
+  const b = e.target.closest(".mesa-g,.pista-el"); if (!b || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault(); const i = +b.dataset.i;
+  if (famSel && !esPista(mesas[i])) sentar(lista.find(f => f.codigo === famSel), mesas[i].mesa); else { mesaSel = i; pintarMesas(); }
+  const n = $("mapa").querySelector(`[data-i="${i}"]`); if (n) n.focus();
+});
+function nombreLibre(base) { const usados = new Set(mesas.map(m => m.mesa)); if (!usados.has(base)) return base; let k = 2; while (usados.has(base + " " + k)) k++; return base + " " + k; }
+function lugarLibre() {
+  const idx = mesas.filter(m => !esPista(m)).length, col = idx % 6, fila = Math.floor(idx / 6) % 4;
+  return { x: 10 + col * 16, y: 40 + fila * 17 };
+}
+function nuevaMesa(n, cap, forma) {
+  forma = forma || "redonda";
+  let nombre = n;
+  if (!nombre) { if (forma === "honor") nombre = nombreLibre("Mesa de honor"); else { const usados = new Set(mesas.map(m => m.mesa)); let k = mesas.filter(m => !esPista(m) && m.forma !== "honor").length + 1; while (usados.has("Mesa " + k)) k++; nombre = "Mesa " + k; } }
+  const p = forma === "honor" ? { x: 50, y: 10 } : lugarLibre();
+  mesas.push({ mesa: nombre, capacidad: cap || 10, forma, x: p.x, y: p.y, ancho: 0, alto: 0 });
   sucio.mesas = true;
 }
-$("mesa-nueva").addEventListener("click", () => { nuevaMesa(); mesaSel = mesas.length - 1; pintar(); });
+const lugDef = () => Math.max(1, Math.min(40, parseInt($("lug-def").value, 10) || 10));
+$("add-redonda").addEventListener("click", () => { nuevaMesa(null, lugDef(), "redonda"); mesaSel = mesas.length - 1; pintar(); });
+$("add-rect").addEventListener("click", () => { nuevaMesa(null, lugDef(), "rectangular"); mesaSel = mesas.length - 1; pintar(); });
+$("add-honor").addEventListener("click", () => { nuevaMesa(null, Math.min(lugDef(), 12), "honor"); mesaSel = mesas.length - 1; pintar(); });
+$("add-pista").addEventListener("click", () => { mesas.push({ mesa: nombreLibre("Pista de baile"), capacidad: 0, forma: "pista", x: 50, y: 24, ancho: 26, alto: 22 }); sucio.mesas = true; mesaSel = mesas.length - 1; pintar(); });
 $("mesas-varias").addEventListener("click", () => { const f = $("varias-form"); f.hidden = !f.hidden; $("mesas-varias").setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("v-n").focus(); });
 $("varias-form").addEventListener("submit", e => {
   e.preventDefault();
   const n = Math.max(1, Math.min(40, parseInt($("v-n").value, 10) || 0)), cap = Math.max(1, Math.min(40, parseInt($("v-cap").value, 10) || 10));
-  for (let i = 0; i < n; i++) nuevaMesa(null, cap);
+  for (let i = 0; i < n; i++) nuevaMesa(null, cap, "redonda");
   $("varias-form").hidden = true; $("mesas-varias").setAttribute("aria-expanded", "false");
   toast(n + (n === 1 ? " mesa creada" : " mesas creadas") + "; arrástralas para acomodar el salón"); pintar();
 });
@@ -878,14 +1110,14 @@ $("mesa-panel").addEventListener("change", e => {
 });
 $("mesa-panel").addEventListener("click", e => {
   const m = mesas[mesaSel]; if (!m) return;
-  const s = e.target.closest("[data-sentar]"), l = e.target.closest("[data-levantar]");
-  if (s) { lista[+s.dataset.sentar].mesa = m.mesa; sucio.lista = true; pintar(); }
-  if (l) { const f = lista.find(x => x.codigo === l.dataset.levantar); if (f) { f.mesa = ""; sucio.lista = true; pintar(); } }
+  const l = e.target.closest("[data-levantar]");
+  if (l) sentar(lista.find(x => x.codigo === l.dataset.levantar), "");
   if (e.target.id === "me-borrar") {
     lista.forEach(f => { if (f.mesa === m.mesa) { f.mesa = ""; sucio.lista = true; } });
-    mesas.splice(mesaSel, 1); mesaSel = null; sucio.mesas = true; toast("Mesa eliminada"); pintar();
+    mesas.splice(mesaSel, 1); mesaSel = null; sucio.mesas = true; toast(esPista(m) ? "Eliminada" : "Mesa eliminada"); pintar();
   }
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && famSel && tabActual === "mesas") { famSel = null; pintarMesas(); } });
 
 /* ---------- Mensajes ---------- */
 function pintarMensajes(resp) {
