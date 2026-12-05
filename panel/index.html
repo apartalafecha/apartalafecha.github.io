@@ -684,7 +684,9 @@ function infoMesas(resp) {
   lista.forEach(f => { if (f.mesa && m.has(f.mesa)) { const it = m.get(f.mesa); it.fams.push(f); it.ocup += ocupa(f, resp); } });
   return m;
 }
-const linkInv = f => SITIO + "/" + (D.evento.id || EVENTO) + "/?para=" + encodeURIComponent(f.familia).replace(/%20/g, "+") + "&pases=" + f.pases + (window.AF_TEMA && AF_TEMA.inv ? "&" + AF_TEMA.inv : "");
+/* Niños: si las notas dicen "2 niños" (o "1 niño", "2 menores"), el link lleva &menores=N y la invitación separa adultos y niños. */
+const menoresDe = f => { const m = String(f.notas || "").match(/(\d+)\s*(niñ|nin|menor)/i); const n = m ? parseInt(m[1], 10) : 0; return n > 0 && n < f.pases ? n : 0; };
+const linkInv = f => SITIO + "/" + (D.evento.id || EVENTO) + "/?para=" + encodeURIComponent(f.familia).replace(/%20/g, "+") + "&pases=" + f.pases + (menoresDe(f) ? "&menores=" + menoresDe(f) : "") + (window.AF_TEMA && AF_TEMA.inv ? "&" + AF_TEMA.inv : "");
 const linkPase = f => SITIO + "/pase/?evento=" + (D.evento.id || EVENTO) + "&c=" + f.codigo;
 
 /* ---------- Pintar ---------- */
@@ -802,7 +804,8 @@ function pintarInvitados(resp) {
     $("tabla-lista").querySelector("tbody").innerHTML = filas.map(([f, i]) => {
       const r = respDe(f.familia, resp);
       const est = !r ? '<span class="pill pend">Sin responder</span>' : r.asiste === "Sí" ? `<span class="pill si">Van ${r.personas} de ${f.pases}</span>` : '<span class="pill no">No asistirán</span>';
-      const textoInv = "¡Hola! Te compartimos la invitación al " + (D.evento.nombre || "evento") + " 💌 " + linkInv(f);
+      const nomEv = D.evento.nombre || "evento", femEv = /^(boda|fiesta|celebraci|graduaci|primera comuni|confirmaci|despedida)/i.test(nomEv);
+      const textoInv = "¡Hola! Te compartimos la invitación " + (femEv ? "a la " + nomEv.charAt(0).toLowerCase() + nomEv.slice(1) : "al " + nomEv) + " 💌 " + linkInv(f);
       const textoPase = "¡Gracias por confirmar! 💌 Este es tu pase para " + (D.evento.nombre || "el evento") + (f.mesa ? " (" + f.mesa + ")" : "") + ". Preséntalo al llegar: " + linkPase(f);
       return `<tr>
         <td class="quien"><b>${esc(f.familia)}</b>${f.llegada ? `<small>Llegó a las ${hora(f.llegada)}</small>` : ""}</td>
