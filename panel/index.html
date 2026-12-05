@@ -368,6 +368,7 @@ details.varios textarea{width:100%;min-height:110px;margin-top:8px;border:1px so
 .tema-rosa .lnk{color:var(--hondo)}
 .tema-rosa :focus-visible{outline:3px solid var(--hondo);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.tema-rosa .cielo img,.tema-rosa .t-dino{animation:none!important}}
+.btn.rec{border-color:var(--wait);color:var(--wait);background:var(--wait-soft)}
 </style>
 
 </head>
@@ -431,6 +432,7 @@ details.varios textarea{width:100%;min-height:110px;margin-top:8px;border:1px so
       <div class="chips" role="group" aria-label="Vista de invitados">
         <button type="button" class="chip" data-iv="lista" aria-pressed="true">Lista de invitados</button>
         <button type="button" class="chip" data-iv="respuestas" aria-pressed="false">Todas las respuestas</button>
+        <button type="button" class="chip" id="chip-pend" aria-pressed="false" hidden>Por recordar <span id="n-pend">0</span></button>
       </div>
       <input class="buscar" id="buscar" type="search" placeholder="Buscar por nombre" aria-label="Buscar invitados">
     </div>
@@ -589,6 +591,7 @@ const API = window.AF_API || "";
 const DEMO = !API || qs.has("demo");
 let D = { evento: {}, respuestas: [], lista: [], mesas: [], fotos: [] };
 let lista = [], mesas = [], sucio = { lista: false, mesas: false }, ultimaCarga = null;
+let soloPend = false;
 let tabActual = "resumen", ivista = "lista", filtroResp = "todos", filtroReg = "pendientes", mesaSel = null;
 
 const $ = id => document.getElementById(id);
@@ -760,7 +763,7 @@ function pintarResumen(resp) {
   pintarTendencia(resp);
   // Recordatorios
   const recs = [];
-  if (lista.length && pend.length) recs.push(`${pend.length} ${pend.length === 1 ? "invitación no ha" : "invitaciones no han"} respondido. Puedes reenviarles su link desde Invitados.`);
+  if (lista.length && pend.length) recs.push(`<span>${pend.length} ${pend.length === 1 ? "invitación no ha" : "invitaciones no han"} respondido. <button type="button" class="lnk" data-recordar>Mandarles un recordatorio →</button></span>`);
   if (sinMesa.length && nMesas) recs.push(`${sinMesa.length} ${sinMesa.length === 1 ? "invitación confirmada no tiene" : "invitaciones no tienen"} mesa asignada.`);
   [...im.values()].filter(x => x.ocup > x.mesa.capacidad).forEach(x => recs.push(`${esc(x.mesa.mesa)} tiene ${x.ocup} personas para ${x.mesa.capacidad} lugares.`));
   if (D.evento.limite) { const dl = Math.ceil((new Date(D.evento.limite) - Date.now()) / 864e5); if (dl >= 0 && dl <= 10) recs.push(`La fecha límite para confirmar es en ${dl} ${dl === 1 ? "día" : "días"}.`); }
@@ -800,12 +803,18 @@ function pintarInvitados(resp) {
   $("iv-lista").hidden = ivista !== "lista"; $("iv-respuestas").hidden = ivista !== "respuestas";
   const q = norm($("buscar").value);
   if (ivista === "lista") {
-    const filas = lista.map((f, i) => [f, i]).filter(([f]) => !q || norm(f.familia).includes(q));
+    const pendN = lista.filter(f => !respDe(f.familia, resp)).length;
+    $("chip-pend").hidden = !pendN && !soloPend; $("n-pend").textContent = pendN;
+    if (!pendN) soloPend = false;
+    $("chip-pend").setAttribute("aria-pressed", String(soloPend));
+    const filas = lista.map((f, i) => [f, i]).filter(([f]) => (!q || norm(f.familia).includes(q)) && (!soloPend || !respDe(f.familia, resp)));
     $("tabla-lista").querySelector("tbody").innerHTML = filas.map(([f, i]) => {
       const r = respDe(f.familia, resp);
       const est = !r ? '<span class="pill pend">Sin responder</span>' : r.asiste === "Sí" ? `<span class="pill si">Van ${r.personas} de ${f.pases}</span>` : '<span class="pill no">No asistirán</span>';
       const nomEv = D.evento.nombre || "evento", femEv = /^(boda|fiesta|celebraci|graduaci|primera comuni|confirmaci|despedida)/i.test(nomEv);
       const textoInv = "¡Hola! Te compartimos la invitación " + (femEv ? "a la " + nomEv.charAt(0).toLowerCase() + nomEv.slice(1) : "al " + nomEv) + " 💌 " + linkInv(f);
+      const limTxt = D.evento.limite ? " antes del " + new Date(D.evento.limite + (String(D.evento.limite).length <= 10 ? "T12:00:00" : "")).toLocaleDateString("es-MX", { day: "numeric", month: "long" }) : "";
+      const textoRec = "¡Hola! 😊 Te recordamos con cariño que esperamos tu confirmación para " + (femEv ? "la " + nomEv.charAt(0).toLowerCase() + nomEv.slice(1) : "el " + nomEv) + limTxt + ". Solo abre tu invitación y toca «Confirmar» 💌 " + linkInv(f);
       const textoPase = "¡Gracias por confirmar! 💌 Este es tu pase para " + (D.evento.nombre || "el evento") + (f.mesa ? " (" + f.mesa + ")" : "") + ". Preséntalo al llegar: " + linkPase(f);
       return `<tr>
         <td class="quien"><b>${esc(f.familia)}</b>${f.llegada ? `<small>Llegó a las ${hora(f.llegada)}</small>` : ""}</td>
@@ -814,6 +823,7 @@ function pintarInvitados(resp) {
         <td data-l="Mesa"><label class="vh" for="m-${i}">Mesa de ${esc(f.familia)}</label><select class="sel" id="m-${i}" data-mesa="${i}">${opcionesMesa(f.mesa)}</select></td>
         <td class="ancho"><div class="acc">
           <a class="btn peq" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoInv)}">Invitación</a>
+          ${!r ? `<a class="btn peq rec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoRec)}" title="Mandar recordatorio por WhatsApp">Recordar</a>` : ""}
           <a class="btn peq" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoPase)}" ${r && r.asiste === "Sí" ? "" : 'title="Mejor después de que confirme"'}>Pase con QR</a>
           <button type="button" class="btn peq" data-copiar="${i}">Copiar links</button>
           <button type="button" class="btn peq" data-quitar="${i}" aria-label="Quitar a ${esc(f.familia)}">Quitar</button>
@@ -854,7 +864,9 @@ $("v-invitados").addEventListener("click", e => {
   if (a && agregar(a.dataset.alista, a.dataset.p)) { toast("Agregado a tu lista"); pintar(); }
 });
 $("v-invitados").addEventListener("change", e => { const s = e.target.closest("[data-mesa]"); if (s) { lista[+s.dataset.mesa].mesa = s.value; sucio.lista = true; pintar(); } });
-document.querySelectorAll("[data-iv]").forEach(b => b.addEventListener("click", () => { ivista = b.dataset.iv; document.querySelectorAll("[data-iv]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarInvitados(); }));
+$("chip-pend").addEventListener("click", () => { soloPend = !soloPend; if (soloPend) { ivista = "lista"; document.querySelectorAll("[data-iv]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.iv === "lista"))); } pintarInvitados(); });
+document.addEventListener("click", e => { if (e.target.closest("[data-recordar]")) { soloPend = true; ivista = "lista"; document.querySelectorAll("[data-iv]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.iv === "lista"))); tab("invitados"); window.scrollTo({ top: 0, behavior: "smooth" }); } });
+document.querySelectorAll("[data-iv]").forEach(b => b.addEventListener("click", () => { soloPend = false; ivista = b.dataset.iv; document.querySelectorAll("[data-iv]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarInvitados(); }));
 document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { filtroResp = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarInvitados(); }));
 $("buscar").addEventListener("input", () => pintarInvitados());
 $("exportar").addEventListener("click", () => {

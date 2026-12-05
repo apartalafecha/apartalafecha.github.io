@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>¿En qué mesa me toca? · Aparta la Fecha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Aparta la Fecha · ¿En qué mesa me toca?: el invitado escanea un QR en la entrada, escribe su nombre y ve su mesa en el plano.
+   Link: /tu-mesa/?evento=<slug> · /tu-mesa/?demo=1 · Requiere la acción "buscar" del Apps Script. */
+:root{--paper:#F4EFE4;--card:#FBF8F1;--ink:#2F3A2E;--soft:#6B7465;--line:#E2D9C6;--sage:#5F7556;--sage-soft:#E4E9DC;--clay:#A9523A;--clay-soft:#F3E2DA;--mapa:#EFE8D8}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:Jost,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
+.eye{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--soft);text-align:center}
+h1{font:600 36px/1.1 "Cormorant Garamond",serif;text-align:center;margin-top:10px}
+.sub{text-align:center;color:var(--soft);margin-top:8px}
+.buscar{margin-top:24px;position:relative}
+.buscar input{width:100%;font:500 18px Jost,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;outline:none}
+.buscar input:focus{border-color:var(--sage);box-shadow:0 0 0 4px var(--sage-soft)}
+.estado{color:var(--soft);font-size:15px;text-align:center;margin-top:14px;min-height:22px}
+.res{display:grid;gap:10px;margin-top:10px}
+.res button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer}
+.res button[aria-pressed="true"]{border-color:var(--sage);box-shadow:0 0 0 3px var(--sage-soft)}
+.res b{font-weight:600;font-size:17px}
+.res .m{flex:none;font:600 15px Jost,sans-serif;color:#fff;background:var(--sage);padding:8px 12px;border-radius:999px}
+.res .m.sin{background:var(--line);color:var(--soft)}
+.tarjeta{margin-top:18px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:18px}
+.tarjeta h2{font:600 30px/1.1 "Cormorant Garamond",serif;text-align:center}
+.tarjeta h2 small{display:block;font:500 13px Jost,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+.plano{position:relative;aspect-ratio:4/3;background:var(--mapa);border-radius:16px;margin-top:14px;overflow:hidden;border:1px solid var(--line)}
+.mesa{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;font:600 11px/1.1 Jost,sans-serif;color:var(--soft);background:#fff;border:1.5px solid var(--line);text-align:center;padding:2px}
+.mesa.redonda{width:12%;aspect-ratio:1;border-radius:50%}
+.mesa.cuadrada{width:11%;aspect-ratio:1;border-radius:6px}
+.mesa.rectangular,.mesa.honor{width:22%;height:9%;border-radius:6px}
+.mesa.pista{background:repeating-linear-gradient(45deg,#e7dfcc 0 8px,#eee7d6 8px 16px);border-style:dashed;color:var(--soft);border-radius:8px}
+.mesa.tuya{background:var(--clay);border-color:var(--clay);color:#fff;z-index:2;box-shadow:0 0 0 6px var(--clay-soft);animation:late 1.6s ease-in-out infinite}
+@keyframes late{50%{box-shadow:0 0 0 11px rgba(169,82,58,.18)}}
+.nota{font-size:14px;color:var(--soft);text-align:center;margin-top:12px}
+.pie{text-align:center;font-size:13px;color:var(--soft);margin-top:30px}
+.pie a{color:inherit}
+@media (prefers-reduced-motion: reduce){.mesa.tuya{animation:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eye" id="eye">Bienvenidos</p>
+  <h1 id="titulo">¿En qué mesa me toca?</h1>
+  <p class="sub">Escribe tu nombre o el de tu familia</p>
+  <div class="buscar"><input id="q" type="search" autocomplete="off" placeholder="Ej. Hernández" aria-label="Tu nombre o el de tu familia"></div>
+  <p class="estado" id="estado" aria-live="polite"></p>
+  <div class="res" id="res"></div>
+  <section class="tarjeta" id="tarjeta" hidden>
+    <h2 id="tu-mesa"><small>Tu mesa</small><span></span></h2>
+    <div class="plano" id="plano" role="img" aria-label="Plano del salón"></div>
+    <p class="nota" id="nota"></p>
+  </section>
+  <p class="pie">Invitación digital · <a href="https://www.instagram.com/apartalafecha.mx/" target="_blank" rel="noopener">Aparta la Fecha</a></p>
+</main>
+<script src="../config.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const DEMO = qs.get("demo") === "1";
+const EVENTO = (qs.get("evento") || "").trim();
+const $ = id => document.getElementById(id);
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+let mesas = [], ultimo = "", t = null;
+
+function jsonp(url) {
+  return new Promise((ok, mal) => {
+    const cb = "af_cb_" + Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const to = setTimeout(() => { limpiar(); mal(new Error("tiempo")); }, 20000);
+    function limpiar() { clearTimeout(to); delete window[cb]; s.remove(); }
+    window[cb] = d => { limpiar(); ok(d); };
+    s.onerror = () => { limpiar(); mal(new Error("red")); };
+    s.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+
+const DEMO_LISTA = [["Familia Hernández", "Mesa 1"], ["Tía Carmen", "Mesa 1"], ["Familia Ruiz Soto", "Mesa 2"], ["Abuelos Martínez", "Mesa de honor"], ["Familia Pérez Gil", "Mesa 3"], ["Compadres Gómez", "Mesa 2"], ["Familia Ortega", "Mesa 3"], ["Mariana López", "Mesa 4"], ["Familia Navarro", "Mesa 5"], ["Ana y Luis Hernández", "Mesa 4"]];
+const DEMO_MESAS = [{ mesa: "Pista de baile", forma: "pista", x: 50, y: 42, ancho: 24, alto: 26 }, { mesa: "Mesa de honor", forma: "honor", x: 50, y: 10 }, { mesa: "Mesa 1", forma: "redonda", x: 17, y: 36 }, { mesa: "Mesa 2", forma: "redonda", x: 83, y: 36 }, { mesa: "Mesa 3", forma: "redonda", x: 20, y: 78 }, { mesa: "Mesa 4", forma: "rectangular", x: 52, y: 82 }, { mesa: "Mesa 5", forma: "cuadrada", x: 83, y: 78 }];
+
+async function buscar(q) {
+  if (DEMO) {
+    const n = norm(q);
+    return { ok: true, evento: { nombre: "Boda de Andrea & Luis" }, mesas: DEMO_MESAS, resultados: DEMO_LISTA.filter(([f]) => norm(f).split(/\s+/).some(w => w.startsWith(n)) || norm(f).includes(n)).slice(0, 6).map(([familia, mesa]) => ({ familia, mesa })) };
+  }
+  return jsonp(window.AF_API + "?accion=buscar&evento=" + encodeURIComponent(EVENTO) + "&q=" + encodeURIComponent(q));
+}
+
+function plano(sel) {
+  $("plano").innerHTML = mesas.map(m => {
+    const f = m.forma || "redonda";
+    const st = `left:${Number(m.x) || 50}%;top:${Number(m.y) || 50}%;` + (f === "pista" ? `width:${Number(m.ancho) || 24}%;height:${Number(m.alto) || 24}%;` : "");
+    const nom = f === "pista" ? "Pista" : f === "honor" ? "Honor" : String(m.mesa).replace(/^Mesa\s+/i, "");
+    return `<div class="mesa ${esc(f)}${norm(m.mesa) === norm(sel) ? " tuya" : ""}" style="${st}">${esc(nom)}</div>`;
+  }).join("");
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function elegir(r, btn) {
+  document.querySelectorAll(".res button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  $("tarjeta").hidden = false;
+  $("tu-mesa").querySelector("span").textContent = r.mesa || "Por asignar";
+  if (r.mesa && mesas.length) { $("plano").hidden = false; plano(r.mesa); $("nota").textContent = "Tu mesa está marcada en el plano. ¡Que disfrutes la fiesta!"; }
+  else { $("plano").hidden = true; $("nota").textContent = r.mesa ? "¡Que disfrutes la fiesta!" : "Todavía no tienes mesa asignada. Pregunta en la entrada y con gusto te ayudan."; }
+  $("tarjeta").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function correr() {
+  const q = $("q").value.trim();
+  if (q === ultimo) return; ultimo = q;
+  $("res").innerHTML = ""; $("tarjeta").hidden = true;
+  if (norm(q).length < 3) { $("estado").textContent = q ? "Escribe al menos 3 letras." : ""; return; }
+  $("estado").textContent = "Buscando…";
+  try {
+    const d = await buscar(q);
+    if (q !== $("q").value.trim()) return;
+    if (!d || !d.ok) throw new Error((d && d.error) || "datos");
+    if (d.evento && d.evento.nombre) $("eye").textContent = d.evento.nombre;
+    mesas = d.mesas || [];
+    const rs = d.resultados || [];
+    $("estado").textContent = rs.length ? (rs.length === 1 ? "Te encontramos:" : "Toca tu nombre:") : "No encontramos ese nombre. Prueba con tu apellido o pregunta en la entrada.";
+    rs.forEach(r => {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = `<b></b><span class="m${r.mesa ? "" : " sin"}"></span>`;
+      b.querySelector("b").textContent = r.familia; b.querySelector(".m").textContent = r.mesa || "Por asignar";
+      b.addEventListener("click", () => elegir(r, b));
+      $("res").appendChild(b);
+    });
+    if (rs.length === 1) elegir(rs[0], $("res").firstChild);
+  } catch (e) { $("estado").textContent = "No pudimos buscar en este momento. Revisa tu conexión o pregunta en la entrada."; }
+}
+$("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(correr, 350); });
+if (!DEMO && !EVENTO) { $("q").disabled = true; $("estado").textContent = "Abre esta página con el QR de la entrada del evento."; }
+if (DEMO && qs.get("q")) { $("q").value = qs.get("q"); correr(); }
+</script>
+</body>
+</html>
