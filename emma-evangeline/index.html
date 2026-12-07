@@ -17,11 +17,12 @@
 <title>Baby Shower de Emma Evangeline</title>
 <script>
 /* ===================== Links vigentes =====================
-   Solo abren los links con el código actual (&i=...). Cualquier link anterior
-   (sin código o con otro) muestra el aviso «Esta invitación ya no está disponible».
-   Para invalidar estos links en el futuro, cambia AF_INV y genera links nuevos. */
+   Links con el código actual (&i=...): invitación completa, con confirmación.
+   Links anteriores (sin código o con otro): todo funciona (mesa, ubicación, calendario…)
+   menos la confirmación, que muestra «Las confirmaciones con esta invitación ya cerraron». */
 window.AF_INV = "erh2qd";
-if (new URLSearchParams(location.search).get("i") !== window.AF_INV) document.documentElement.classList.add("vencida");
+window.AF_SOLO_CONSULTA = new URLSearchParams(location.search).get("i") !== window.AF_INV;
+if (window.AF_SOLO_CONSULTA) document.documentElement.classList.add("solo-consulta");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,19 +62,11 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--rosa-hondo);outline-offset:3px;border-radius:6px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ---------- Link anterior: invitación no disponible ---------- */
-#vencida{display:none}
-html.vencida body>*:not(#vencida){display:none!important}
-html.vencida body{overflow:auto}
-html.vencida #vencida{display:grid;place-items:center;min-height:100vh;min-height:100dvh;text-align:center;
-  padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
-  background:radial-gradient(closest-side,rgba(248,195,213,.7),transparent) -140px -100px/440px 380px no-repeat,
-    radial-gradient(closest-side,rgba(249,204,218,.6),transparent) calc(100% + 160px) calc(100% + 60px)/440px 400px no-repeat,var(--fondo)}
-.v-tarjeta{width:min(420px,100%);background:var(--papel);border:1.5px solid #F6CFDC;border-radius:28px;padding:30px 24px 32px;display:grid;gap:10px;justify-items:center;box-shadow:0 18px 36px -24px rgba(192,79,122,.6)}
-.v-tarjeta img{width:110px;height:auto}
-.v-deco{font-family:var(--f-deco);letter-spacing:.3em;color:var(--oro);font-size:13px;padding-left:.3em}
-.v-tarjeta h1{font-family:var(--f-guion);color:var(--rosa-hondo);font-size:clamp(44px,12vw,54px);line-height:1}
-.v-tarjeta p.v-txt{max-width:30ch;color:var(--tinta)}
+/* ---------- Link anterior: sin confirmación ---------- */
+#cerrado{display:none}
+html.solo-consulta #t-rsvp,html.solo-consulta #rsvp-sub,html.solo-consulta #rsvp{display:none!important}
+html.solo-consulta #cerrado{display:grid;gap:12px;justify-items:center}
+#cerrado .cerrado-txt{max-width:32ch;color:var(--tinta)}
 
 /* ---------- Escena 1: portada salvia ---------- */
 .escena{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;
@@ -272,14 +265,6 @@ html.vencida #vencida{display:grid;place-items:center;min-height:100vh;min-heigh
 
 </head>
 <body>
-<section id="vencida" aria-labelledby="v-titulo">
-  <div class="v-tarjeta">
-    <img src="/mesa/arte/huevo.webp" width="200" height="288" alt="">
-    <p class="v-deco">BABY SHOWER</p>
-    <h1 id="v-titulo">Esta invitación ya no está disponible</h1>
-    <p class="v-txt">El enlace que abriste ya no es válido. Si tienes dudas, comunícate con los anfitriones.</p>
-  </div>
-</section>
 <!-- Escena 1 -->
 <section class="escena portada" id="portada" aria-label="Portada">
   <div class="dentro">
@@ -380,6 +365,10 @@ html.vencida #vencida{display:grid;place-items:center;min-height:100vh;min-heigh
 
     <section class="col bloque" id="confirmar" aria-labelledby="t-rsvp">
       <h2 id="t-rsvp">¿Me acompañas?</h2>
+      <div id="cerrado">
+        <h2 id="t-cerrado">¡Te esperamos!</h2>
+        <p class="cerrado-txt">Las confirmaciones con esta invitación ya cerraron. Si ya confirmaste tu asistencia, te esperamos con mucho cariño 💕</p>
+      </div>
       <p class="sub" id="rsvp-sub">Confirma tu asistencia para apartarte tu lugar.</p>
       <form class="form" id="rsvp" novalidate>
         <div class="campo">
@@ -664,13 +653,14 @@ function armar() {
 [nombre, msg].forEach(el => el.addEventListener("input", () => { err.hidden = true; armar(); }));
 document.querySelectorAll('input[name="va"]').forEach(el => el.addEventListener("change", armar));
 enviar.addEventListener("click", e => {
+  if (window.AF_SOLO_CONSULTA) { e.preventDefault(); return; }
   if (!nombre.value.trim()) { e.preventDefault(); err.hidden = false; nombre.focus(); return; }
   guardarConfirmacion();
 });
 /* Guarda la confirmación en el panel de los papás (si está conectado) antes de abrir WhatsApp */
 function guardarConfirmacion() {
   const api = window.AF_API;
-  if (!api) return;
+  if (!api || window.AF_SOLO_CONSULTA) return;
   const va = document.getElementById("r-si").checked;
   const datos = new URLSearchParams({
     accion: "confirmar", evento: "emma-evangeline", nombre: nombre.value.trim(),
@@ -683,6 +673,7 @@ function guardarConfirmacion() {
   } catch (x) { /* si falla, la confirmación igual llega por WhatsApp */ }
 }
 document.getElementById("rsvp").addEventListener("submit", e => e.preventDefault());
+if (window.AF_SOLO_CONSULTA) document.getElementById("confirmar").setAttribute("aria-labelledby", "t-cerrado");
 pintarContador();
 </script>
 
