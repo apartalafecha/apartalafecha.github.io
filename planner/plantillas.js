@@ -49,13 +49,13 @@ const TPL = {
     fuentes:["Cormorant Garamond","Playfair Display","Marcellus","Italiana","Cinzel","Bodoni Moda","Great Vibes","Pinyon Script","Parisienne","Poiret One","Josefin Sans"],
     textos:["Jost","EB Garamond","Lato","Montserrat","Quicksand","Raleway"],
     ornamentos:{ramas:"Ramas de olivo",flores:"Flores",arco:"Arco",encaje:"Encaje",geometrico:"Geométrico",ninguno:"Sin adorno"},
-    secciones:{mensaje:"Mensaje de bienvenida",contador:"Cuenta regresiva",padres:"Padres y padrinos",galeria:"Galería de fotos",itinerario:"Itinerario",lugar:"Lugar y mapa",hospedaje:"Hospedaje",vestimenta:"Código de vestimenta",regalos:"Mesa de regalos",libre:"Sección libre",confirmar:"Confirmación"}
+    secciones:{mensaje:"Mensaje de bienvenida",contador:"Cuenta regresiva",padres:"Padres y padrinos",galeria:"Galería de fotos",itinerario:"Itinerario",lugar:"Lugar y mapa",hospedaje:"Hospedaje",vestimenta:"Código de vestimenta",regalos:"Mesa de regalos",album:"Álbum compartido",libre:"Sección libre",confirmar:"Confirmación"}
   }
 };
 const invInicial = ev => { const p=ev.estilo?.pal||TPL.estilos["Jardín romántico"].pal, T=TPL.eventos[ev.tipo]||TPL.eventos.boda, claro=[...p].sort((a,b)=>lum(b)-lum(a))[0];
   return {papel:claro,tinta:oscuro(p),acento:medio([claro,...p]),adorno:p[2],fTitulo:ev.estilo?.fuente||"Cormorant Garamond",modo:"familia",maxPases:4,fTexto:"Jost",tamano:100,ornamento:"ramas",apertura:"sobre",textoSobre:"Toca el sello para abrir",
     encabezado:T.enc,frase:"",mensaje:T.msj,padres:"",vestimenta:"",regalosTexto:"Tu presencia es nuestro mejor regalo.",regalos:"",libreTitulo:"",libreTexto:"",whatsapp:"",limite:"",despedida:"¡Te esperamos!",musica:"",foto:"",galeria:[],
-    orden:["mensaje","contador","padres","galeria","itinerario","lugar","hospedaje","vestimenta","regalos","libre","confirmar"],off:["padres","galeria","hospedaje","libre"]}; };
+    orden:["mensaje","contador","padres","galeria","itinerario","lugar","hospedaje","vestimenta","regalos","album","libre","confirmar"],off:["padres","galeria","hospedaje","album","libre"]}; };
 const lum = h => { const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4); return .2126*c[0]+.7152*c[1]+.0722*c[2]; };
 const contraste = (a,b) => { const x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
 const sobre = h => contraste(h,"#ffffff")>contraste(h,"#22291f") ? "#ffffff" : "#22291f";

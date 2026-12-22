@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Comparte tus fotos</title>
+<meta name="description" content="Sube tus fotos de la celebración.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Comparte tus fotos">
+<meta property="og:description" content="Sube tus fotos de la celebración.">
+<meta property="og:image" content="https://apartalafecha.github.io/i/portada.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<style>:root{--p:#F6EFE4;--t:#2F3A2E;--a:#5F7556;--on:#fff}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--p);color:var(--t);font:17px/1.55 var(--f,Jost),sans-serif;text-align:center}main{max-width:480px;margin:auto;padding:44px 24px;display:grid;gap:18px}h1{font:500 44px/1.05 var(--h,Georgia),serif;margin:0;overflow-wrap:break-word}p{margin:0}label.c{display:grid;gap:6px;text-align:left}input[type=text]{font:inherit;padding:12px;border:1px solid var(--a);border-radius:10px;background:none;color:inherit;width:100%}.b{display:grid;place-items:center;min-height:56px;border-radius:99px;background:var(--a);color:var(--on);border:0;font:inherit;cursor:pointer;padding:12px 20px}.b:has(:focus-visible){outline:2px solid var(--t);outline-offset:3px}.b input{position:absolute;opacity:0;width:1px;height:1px}.barra{height:10px;border-radius:9px;background:#0001;overflow:hidden}.barra i{display:block;height:100%;width:0;background:var(--a)}small a{color:inherit}[hidden]{display:none!important}</style>
+</head>
+<body><main><h1 id="h">Comparte tus fotos</h1><p id="m" role="status">Abriendo el álbum…</p>
+<div id="ui" hidden style="display:grid;gap:18px"><label class="c">Tu nombre (opcional)<input type="text" id="n" maxlength="40" autocomplete="name"></label><label class="b" id="el">Elegir fotos<input type="file" id="f" accept="image/*" multiple></label><div class="barra" id="ba" hidden><i></i></div><button class="b" id="re" hidden>Reintentar las que faltaron</button><small>Las fotos solo las ve quien organiza. Sube únicamente fotos que tomaste tú. <a href="/legal/privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a></small></div></main>
+<script src="../config.js"></script><script src="../mesa/supabase.js"></script><script src="../planner/plantillas.js?v=3"></script><script src="../planner/invitacion.js?v=3"></script>
+<script>
+(async()=>{const $=i=>document.getElementById(i),slug=(new URLSearchParams(location.search).get("b")||"").toLowerCase(),di=t=>{$("m").textContent=t};if(!/^[a-z0-9-]{2,70}$/.test(slug))return di("Este link está incompleto.");
+  const sb=supabase.createClient(AF_SUPABASE_URL,AF_SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}),{data:d,error}=await sb.rpc("pl_album",{p_slug:slug});
+  if(error)return di("No pudimos abrir el álbum. Revisa tu internet y recarga la página.");if(!d)return di("Este álbum no está disponible.");
+  const v=limpiaInv({...d.inv,off:[],orden:[]}),r=document.documentElement.style;r.setProperty("--p",v.papel);r.setProperty("--t",v.tinta);r.setProperty("--a",v.acento);r.setProperty("--on",sobre(v.acento));r.setProperty("--h",`"${v.fTitulo}"`);r.setProperty("--f",`"${v.fTexto}"`);
+  const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?"+[v.fTitulo,v.fTexto].map(x=>"family="+x.replace(/ /g,"+")).join("&")+"&display=swap";document.head.append(l);
+  $("h").textContent=d.b?d.a+" & "+d.b:d.a;di("Sube aquí las fotos que tomaste. Queremos verlas todas.");$("ui").hidden=false;
+  let faltan=[];const limpio=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40).replace(/-$/,"");
+  const chica=async f=>{const u=URL.createObjectURL(f);try{const im=new Image;im.src=u;await im.decode();for(const [lado,cal] of [[2000,.82],[1600,.72]]){const k=Math.min(1,lado/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const b=await new Promise(z=>c.toBlob(z,"image/jpeg",cal));if(b&&b.size<3e6)return b}throw 0}finally{URL.revokeObjectURL(u)}};
+  const sube=async L=>{if(!L.length)return;faltan=[];let ok=0;$("el").hidden=$("re").hidden=true;$("ba").hidden=false;const a=limpio($("n").value);
+    for(let i=0;i<L.length;i++){di(`Subiendo ${i+1} de ${L.length}…`);try{const b=await chica(L[i]),id=Date.now().toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,"0"),x=await sb.storage.from("planner-album").upload(`${slug}/${id}${a?"--"+a:""}.jpg`,b,{contentType:"image/jpeg"});if(x.error)throw x.error;ok++}catch{faltan.push(L[i])}$("ba").firstChild.style.width=(i+1)/L.length*100+"%"}
+    di(ok?`¡Gracias! ${ok===1?"Se subió 1 foto":"Se subieron "+ok+" fotos"}.${faltan.length?" Faltaron "+faltan.length+".":""}`:"No se pudieron subir. Revisa tu conexión; si sigue igual, el álbum puede estar lleno.");$("ba").hidden=true;$("ba").firstChild.style.width=0;$("el").hidden=false;$("el").firstChild.textContent="Subir más fotos";$("re").hidden=!faltan.length;$("f").value=""};
+  $("f").onchange=()=>sube([...$("f").files]);$("re").onclick=()=>sube([...faltan]);addEventListener("beforeunload",ev=>{if(!$("ba").hidden)ev.preventDefault()})
+})().catch(()=>{document.getElementById("m").textContent="No pudimos abrir el álbum. Recarga la página."});
+</script></body></html>

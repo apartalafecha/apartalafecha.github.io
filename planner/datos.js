@@ -27,7 +27,7 @@ async function cargar(todo){const mov=DB.mov,{data,error}=await DB.sb.rpc("pl_to
   if(!todo&&(mov!==DB.mov||pendientes()))return; // hubo cambios locales mientras llegaba: se toma en la siguiente vuelta
   if(todo){DB.ev={};DB.d={}}
   for(const x of data.docs){if(x.t==="evento")DB.ev[x.e]=conCola("eventos/"+x.e,x.d);else{const c=x.e+"~"+x.t;DB.d[c]=conCola("datos/"+c,x.d)}}
-  const antes=JSON.stringify(DB.pub);DB.pub=data.pub||{};DB.tar=data.tar||{};DB.plan=data.plan;DB.lim={ev:data.limEv,pub:data.limPub};DB.uso={ev:data.usoEv,pub:data.usoPub};DB.admin=data.admin;DB.desde=data.ahora;DB.listo=true;if(todo||data.docs.length||antes!==JSON.stringify(DB.pub))alCambiar()}
+  const antes=JSON.stringify(DB.pub);DB.pub=data.pub||{};DB.tar=data.tar||{};DB.plan=data.plan;DB.lim={ev:data.limEv,pub:data.limPub};DB.uso={ev:data.usoEv,pub:data.usoPub};DB.admin=data.admin;DB.vence=data.vence;DB.renueva=data.renueva;DB.acepto=data.acepto;DB.liga=data.liga;DB.desde=data.ahora;DB.listo=true;if(todo||data.docs.length||antes!==JSON.stringify(DB.pub))alCambiar()}
 const guardaArchivo={save:({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
 async function abrirDatos(){
   const dm=/[?&]demo=(novia|basico|basica|premium)\b/.exec(location.search);
@@ -37,7 +37,7 @@ async function abrirDatos(){
   const m=/^#acceso-(invite|recovery)-([\w-]+)$/.exec(location.hash);if(m)return pantalla("clave",{tipo:m[1],ficha:m[2]});
   const {data}=await DB.sb.auth.getSession();data.session?entrar(data.session):pantalla("entrar")}
 async function entrar(ses){DB.uid=ses.user.id;DB.correo=ses.user.email;DB.assets=true;
-  try{await cargar(true)}catch(x){if(/SIN_ACCESO/.test(x.message)){await DB.sb.auth.signOut();DB.uid=null;return pantalla("entrar",{msj:"Esta cuenta no tiene acceso al Planner. Escríbenos para activarla."})}return pantalla("fallo")}
+  try{await cargar(true)}catch(x){if(/VENCIDA/.test(x.message)){await DB.sb.auth.signOut();DB.uid=null;return pantalla("entrar",{msj:"Tu acceso venció. Tus datos siguen guardados: escríbenos para renovar y vuelves a entrar."})}if(/SIN_ACCESO/.test(x.message)){await DB.sb.auth.signOut();DB.uid=null;return pantalla("entrar",{msj:"Esta cuenta no tiene acceso al Planner. Escríbenos para activarla."})}return pantalla("fallo")}
   clearInterval(DB.rel);DB.rel=setInterval(()=>document.visibilityState==="visible"&&refrescar(),30000)}
 const refrescar=()=>DB.uid&&DB.listo&&!pendientes()?cargar(false).catch(()=>{}):null;
 document.addEventListener("visibilitychange",()=>document.visibilityState==="visible"&&refrescar());
@@ -54,7 +54,7 @@ async function subirFoto(file,lado=1400,privado,png,carpeta=S.ev){let b=file,ext
 // ----- publicación: un toque la primera vez; después los cambios suben solos
 const publicada=ev=>DB.pub[ev]?.activa?DB.pub[ev]:null;
 const linkInv=(ev,g)=>`${location.origin}/i/?b=${DB.pub[ev].slug}${g?"&g="+g:""}${DB.demo?"&demo"+(g?`&n=${encodeURIComponent(uno("invitados",g,ev)?.nombre||"")}&k=${+uno("invitados",g,ev)?.pases||1}`:""):""}`;
-function datosPublicos(id){const x=DB.ev[id],h=k=>L(k,id);const m=marca();return{tipo:x.tipo||"boda",tipoNombre:x.tipoNombre||"",...(esPremium()&&m.nombre&&m.enInv!==false?{org:{n:m.nombre,l:urlOk(m.web)||(usuarioIG(m.ig)?"https://www.instagram.com/"+usuarioIG(m.ig):"")}}:{}),a:x.a,b:x.b,fecha:x.fecha,hora:x.hora,lugar:x.lugar,direccion:x.direccion,mapa:x.mapa,estilo:{vestimenta:x.estilo.vestimenta,detalle:x.estilo.detalle},inv:x.inv,
+function datosPublicos(id){const x=DB.ev[id],h=k=>L(k,id);const m=marca();return{tipo:x.tipo||"boda",tipoNombre:x.tipoNombre||"",...(esPremium()&&m.nombre&&m.enInv!==false?{org:{n:m.nombre,l:urlOk(m.web)||(usuarioIG(m.ig)?"https://www.instagram.com/"+usuarioIG(m.ig):"")}}:{}),a:x.a,b:x.b,fecha:x.fecha,hora:x.hora,lugar:x.lugar,direccion:x.direccion,mapa:x.mapa,estilo:{vestimenta:x.estilo.vestimenta,detalle:x.estilo.detalle},inv:invPlan(x.inv),
   itin:h("dia").filter(d=>d.publico).sort((a,b)=>a.min-b.min).map(d=>({hora:horaDe(d.min),titulo:d.titulo})),hosp:h("logistica").filter(z=>z.tipo==="hotel").map(z=>({nombre:z.nombre,punto:z.punto,codigo:z.codigo}))}}
 async function publicar(ev){const {data,error}=await DB.sb.rpc("pl_publicar",{p_evento:ev,p_slug:slug(DB.ev[ev]),p_data:datosPublicos(ev)});if(error)throw error;if(!DB.pub[ev])DB.uso.pub++;DB.pub[ev]={slug:data,activa:true,bloqueada:fijaInv()};if(DB.fijas)delete DB.fijas[data];return data}
 function tocaPub(ev,k){if(!publicada(ev)||fijaInv()||!["evento","dia","logistica"].includes(k))return;clearTimeout(DB.pubT[ev]);alPublicar("Actualizando el link…");
